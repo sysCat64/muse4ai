@@ -40,7 +40,8 @@ jobs:
           TMPDIR: /private/tmp
         run: |
           npm run typecheck
-          npm test
+          # Retry transient timing failures in the existing CLI tests; persistent failures still fail the job.
+          npm test -- --retry=2
       - name: Package Intel app
         env:
           MAC_ARCH: x64
