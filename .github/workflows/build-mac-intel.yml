@@ -40,8 +40,9 @@ jobs:
           TMPDIR: /private/tmp
         run: |
           npm run typecheck
-          # Retry transient timing failures in the existing CLI tests; persistent failures still fail the job.
-          npm test -- --retry=2
+          # Run CLI tests separately to reduce contention during their timed subprocesses.
+          npm test -- --exclude test/cli.test.ts
+          npx vitest run test/cli.test.ts
       - name: Package Intel app
         env:
           MAC_ARCH: x64
