@@ -1,0 +1,54 @@
+name: Build Intel Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/mac-intel]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          architecture: x64
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Confirm Intel runner
+        run: |
+          test "$(uname -m)" = x86_64
+          test "$(node -p process.arch)" = x64
+          sw_vers
+          node --version
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check and test
+        run: |
+          npm run typecheck
+          npm test
+      - name: Package Intel app
+        env:
+          MAC_ARCH: x64
+        run: npm run package:mac
+      - name: Verify archive, architectures and signature
+        run: bash scripts/verify-mac-intel.sh
+      - name: Smoke test packaged app
+        run: bash e2e/macos-smoke.sh release/*-mac-x64.zip "$(node -p "require('./package.json').version")" adhoc
+      - name: Upload Intel archive and checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: Muse4AI-macOS-Intel-${{ github.run_number }}
+          path: |
+            desktop/release/*-mac-x64.zip
+            desktop/release/*-mac-x64.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
